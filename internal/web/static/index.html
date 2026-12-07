@@ -348,9 +348,6 @@
         <button data-tab="scales">Scales</button>
         <button data-tab="api">API</button>
       </nav>
-      <button id="refreshBtn" class="btn-ghost" type="button" title="Refresh now">
-        <span id="refreshIcon">&#x21bb;</span> Refresh
-      </button>
       <button id="logoutBtn" class="btn-ghost" type="button">Sign Out</button>
     </div>
   </header>
@@ -386,7 +383,12 @@
               <button type="button" data-unit="kg">kg</button>
             </div>
           </div>
-          <span id="readingCount" class="muted"></span>
+          <div class="row" style="align-items:center">
+            <span id="readingCount" class="muted"></span>
+            <button class="btn-ghost js-refresh" type="button" title="Refresh now">
+              <span class="refresh-icon">&#x21bb;</span> Refresh
+            </button>
+          </div>
         </div>
 
         <div id="statCards" class="grid"></div>
@@ -472,7 +474,9 @@
         <div class="card">
           <div class="card-head">
             <h2>Recent Scale Sync Audit</h2>
-            <span class="muted">Updates automatically</span>
+            <button class="btn-ghost btn-sm js-refresh" type="button" title="Refresh now">
+              <span class="refresh-icon">&#x21bb;</span> Refresh
+            </button>
           </div>
           <div style="overflow-x:auto">
             <table>
@@ -710,7 +714,9 @@
       renderDashboard();
     });
 
-    document.getElementById('refreshBtn').addEventListener('click', () => loadAll({ silent: false }));
+    document.querySelectorAll('.js-refresh').forEach(btn => {
+      btn.addEventListener('click', () => loadAll({ silent: false }));
+    });
 
     document.querySelectorAll('[data-copy]').forEach(btn => {
       btn.addEventListener('click', async () => {
@@ -729,10 +735,11 @@
     async function loadAll({ silent = false } = {}) {
       if (state.loading) return;
       state.loading = true;
-      const btn = document.getElementById('refreshBtn');
-      const icon = document.getElementById('refreshIcon');
-      btn.disabled = true;
-      icon.classList.add('spin');
+      const refreshBtns = document.querySelectorAll('.js-refresh');
+      refreshBtns.forEach(btn => {
+        btn.disabled = true;
+        btn.querySelector('.refresh-icon')?.classList.add('spin');
+      });
       try {
         const [uRes, sRes, rRes, aRes] = await Promise.all([
           api('/api/admin/users'),
@@ -750,14 +757,16 @@
         renderScales();
         renderAPI();
         const nowStr = new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' });
-        btn.title = `Refresh now (last updated ${nowStr})`;
+        refreshBtns.forEach(btn => { btn.title = `Refresh now (last updated ${nowStr})`; });
         if (!silent) showToast('Refreshed');
       } catch (err) {
         if (!silent) showToast(`Refresh failed: ${err.message}`, true);
       } finally {
         state.loading = false;
-        btn.disabled = false;
-        icon.classList.remove('spin');
+        refreshBtns.forEach(btn => {
+          btn.disabled = false;
+          btn.querySelector('.refresh-icon')?.classList.remove('spin');
+        });
       }
     }
 
