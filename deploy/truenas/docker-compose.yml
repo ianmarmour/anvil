@@ -1,7 +1,7 @@
 services:
   anvil:
-    # Build locally (`docker build -t anvil-server:latest .`) or push to your registry.
-    image: anvil-server:latest
+    # Multi-arch image (linux/amd64 & linux/arm64) published automatically to GHCR.
+    image: ghcr.io/ianmarmour/anvil:latest
     container_name: anvil-server
     restart: unless-stopped
     ports:

@@ -2,6 +2,7 @@
 
 FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS builder
 
+ENV GOTOOLCHAIN=auto
 ARG TARGETOS=linux
 ARG TARGETARCH=amd64
 

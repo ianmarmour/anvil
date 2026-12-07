@@ -51,7 +51,13 @@ After the scale reboots and displays the startup smiley face, put it back into s
 
 ### 3. Deploy `anvil-server` on TrueNAS SCALE
 
-See [deploy/truenas/README.md](deploy/truenas/README.md) and [deploy/truenas/docker-compose.yml](deploy/truenas/docker-compose.yml).
+Multi-arch (`linux/amd64` and `linux/arm64`) Docker images are built and published automatically to GitHub Container Registry on every merge to `main`:
+
+```sh
+docker pull ghcr.io/ianmarmour/anvil:latest
+```
+
+See [deploy/truenas/README.md](deploy/truenas/README.md) and [deploy/truenas/docker-compose.yml](deploy/truenas/docker-compose.yml) for TrueNAS SCALE Custom App YAML setup.
 
 ### 4. Sync to Apple Health
 
