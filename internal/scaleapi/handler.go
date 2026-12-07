@@ -74,6 +74,68 @@ func Handles(r *http.Request) bool {
 	}
 }
 
+type statusResponse struct {
+	Status int    `json:"status"`
+	Body   any    `json:"body,omitempty"`
+	Error  string `json:"error,omitempty"`
+}
+
+type onceBody struct {
+	Once string `json:"once"`
+}
+
+type sessionSYP struct {
+	UTC int64 `json:"utc"`
+}
+
+type sessionIND struct {
+	STP int `json:"stp"`
+	FM  int `json:"fm"`
+	WS  int `json:"ws"`
+}
+
+type sessionSP struct {
+	Users []rosterUser `json:"users"`
+}
+
+type sessionBody struct {
+	SessionID string     `json:"sessionid"`
+	SYP       sessionSYP `json:"syp"`
+	CTP       tz.Triplet `json:"ctp"`
+	IND       sessionIND `json:"ind"`
+	SP        sessionSP  `json:"sp"`
+}
+
+type screenContentBody struct {
+	UserScreens []any `json:"user_screens"`
+}
+
+type screenEntry struct {
+	ID    int `json:"id"`
+	Src   int `json:"src"`
+	EmbID int `json:"embid"`
+	Rk    int `json:"rk"`
+}
+
+type userScreenList struct {
+	UserID  int64         `json:"userid"`
+	Screens []screenEntry `json:"screens"`
+}
+
+type screenListBody struct {
+	Device []any            `json:"device"`
+	User   []userScreenList `json:"user"`
+}
+
+type v2MeasureBody struct {
+	Devices []any `json:"devices"`
+}
+
+type featureBody struct {
+	DeviceFeatures []any `json:"device_features"`
+	UserFeatures   []any `json:"user_features"`
+}
+
 // ServeHTTP dispatches scale protocol requests.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !Handles(r) {
@@ -82,7 +144,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	params, status, err := parseParams(r)
 	if err != nil {
-		writeJSON(w, status, map[string]any{"status": status, "error": err.Error()})
+		writeJSON(w, status, statusResponse{Status: status, Error: err.Error()})
 		return
 	}
 
@@ -99,13 +161,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "/v2/summary":
 		h.handleSimpleSessionQuery(w, r, params, "summary", "getforscale", []any{})
 	case "/v2/weather":
-		h.handleSimpleSessionQuery(w, r, params, "weather", "getforecast", map[string]any{})
+		h.handleSimpleSessionQuery(w, r, params, "weather", "getforecast", struct{}{})
 	case "/v2/measure":
 		h.handleV2Measure(w, r, params)
 	case "/v2/feature":
-		h.handleSimpleSessionQuery(w, r, params, "feature", "getbydevice", map[string]any{
-			"device_features": []any{},
-			"user_features":   []any{},
+		h.handleSimpleSessionQuery(w, r, params, "feature", "getbydevice", featureBody{
+			DeviceFeatures: []any{},
+			UserFeatures:   []any{},
 		})
 	case "/v2/event":
 		h.handleEvent(w, r, params)
@@ -117,7 +179,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handleOnce(w http.ResponseWriter, r *http.Request, params url.Values) {
 	action := params.Get("action")
 	if action == "probe" {
-		writeJSON(w, http.StatusOK, map[string]any{"status": 0})
+		writeJSON(w, http.StatusOK, statusResponse{Status: 0})
 		return
 	}
 	if action != "get" {
@@ -127,12 +189,12 @@ func (h *Handler) handleOnce(w http.ResponseWriter, r *http.Request, params url.
 	nonce, err := h.store.IssueChallenge(r.Context(), nonceTTL)
 	if err != nil {
 		h.log.Error("issue challenge failed", "err", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]any{"status": 500, "error": "internal error"})
+		writeJSON(w, http.StatusInternalServerError, statusResponse{Status: 500, Error: "internal error"})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
-		"status": 0,
-		"body":   map[string]any{"once": nonce},
+	writeJSON(w, http.StatusOK, statusResponse{
+		Status: 0,
+		Body:   onceBody{Once: nonce},
 	})
 }
 
@@ -208,18 +270,18 @@ func (h *Handler) handleSessionNew(w http.ResponseWriter, r *http.Request, param
 	}
 
 	h.log.Info("scale session opened", "scale", sc.Label, "mac", sc.MAC, "users", len(roster))
-	writeJSON(w, http.StatusOK, map[string]any{
-		"status": 0,
-		"body": map[string]any{
-			"sessionid": token,
-			"syp":       map[string]any{"utc": now.Unix()},
-			"ctp":       ctp,
-			"ind": map[string]any{
-				"stp": 0,
-				"fm":  sc.FeatureMask,
-				"ws":  sc.BetaWS,
+	writeJSON(w, http.StatusOK, statusResponse{
+		Status: 0,
+		Body: sessionBody{
+			SessionID: token,
+			SYP:       sessionSYP{UTC: now.Unix()},
+			CTP:       ctp,
+			IND: sessionIND{
+				STP: 0,
+				FM:  sc.FeatureMask,
+				WS:  sc.BetaWS,
 			},
-			"sp": map[string]any{"users": roster},
+			SP: sessionSP{Users: roster},
 		},
 	})
 }
@@ -230,7 +292,7 @@ func (h *Handler) handleSessionDelete(w http.ResponseWriter, r *http.Request, pa
 		writeScaleError(w, http.StatusForbidden, "invalid session")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"status": 0})
+	writeJSON(w, http.StatusOK, statusResponse{Status: 0})
 }
 
 func (h *Handler) handleScreen(w http.ResponseWriter, r *http.Request, params url.Values) {
@@ -243,35 +305,37 @@ func (h *Handler) handleScreen(w http.ResponseWriter, r *http.Request, params ur
 	switch params.Get("action") {
 	case "getcontentbydeviceid":
 		_ = h.store.LogAudit(ctx, &sc.ID, "/v2/screen", "served", "content")
-		writeJSON(w, http.StatusOK, map[string]any{
-			"status": 0,
-			"body":   map[string]any{"user_screens": []any{}},
+		writeJSON(w, http.StatusOK, statusResponse{
+			Status: 0,
+			Body:   screenContentBody{UserScreens: []any{}},
 		})
 	case "getbydeviceid":
 		roster, _ := h.buildRoster(ctx, sc.ID, time.Now())
-		userScreens := make([]map[string]any, 0, len(roster))
+		userScreens := make([]userScreenList, 0, len(roster))
 		for _, u := range roster {
 			ids := parseScreenIDs(u.CS)
-			screens := make([]map[string]any, 0, len(ids))
+			screens := make([]screenEntry, 0, len(ids))
 			for idx, id := range ids {
-				screens = append(screens, map[string]any{
-					"id":    id,
-					"src":   1,
-					"embid": id,
-					"rk":    idx + 1,
+				screens = append(screens, screenEntry{
+					ID:    id,
+					Src:   1,
+					EmbID: id,
+					Rk:    idx + 1,
 				})
 			}
-			userScreens = append(userScreens, map[string]any{
-				"userid":  u.ID,
-				"screens": screens,
+			// Struct ordering is critical: WBS13's streaming JSON parser requires
+			// "userid" before "screens" so each screen entry binds to the user.
+			userScreens = append(userScreens, userScreenList{
+				UserID:  u.ID,
+				Screens: screens,
 			})
 		}
 		_ = h.store.LogAudit(ctx, &sc.ID, "/v2/screen", "served", "")
-		writeJSON(w, http.StatusOK, map[string]any{
-			"status": 0,
-			"body": map[string]any{
-				"device": []any{},
-				"user":   userScreens,
+		writeJSON(w, http.StatusOK, statusResponse{
+			Status: 0,
+			Body: screenListBody{
+				Device: []any{},
+				User:   userScreens,
 			},
 		})
 	default:
@@ -291,9 +355,9 @@ func (h *Handler) handleV2Measure(w http.ResponseWriter, r *http.Request, params
 		return
 	}
 	_ = h.store.LogAudit(ctx, &sc.ID, "/v2/measure", "served", "")
-	writeJSON(w, http.StatusOK, map[string]any{
-		"status": 0,
-		"body":   map[string]any{"devices": []any{}},
+	writeJSON(w, http.StatusOK, statusResponse{
+		Status: 0,
+		Body:   v2MeasureBody{Devices: []any{}},
 	})
 }
 
@@ -309,7 +373,7 @@ func (h *Handler) handleSimpleSessionQuery(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	_ = h.store.LogAudit(ctx, &sc.ID, endpoint, "served", "")
-	writeJSON(w, http.StatusOK, map[string]any{"status": 0, "body": body})
+	writeJSON(w, http.StatusOK, statusResponse{Status: 0, Body: body})
 }
 
 func (h *Handler) handleEvent(w http.ResponseWriter, r *http.Request, params url.Values) {
@@ -349,10 +413,10 @@ func (h *Handler) handleEvent(w http.ResponseWriter, r *http.Request, params url
 	digest := sha256Hex(fmt.Sprintf("%s|%d|%d|%v|%s", sc.MAC, evType, epoch, userID, dataStr))
 	if err := h.store.StoreEvent(ctx, sc.ID, evType, epoch, userID, dataStr, digest); err != nil {
 		h.log.Error("store event failed", "scale_id", sc.ID, "err", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]any{"status": 500, "error": "internal error"})
+		writeJSON(w, http.StatusInternalServerError, statusResponse{Status: 500, Error: "internal error"})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"status": 0})
+	writeJSON(w, http.StatusOK, statusResponse{Status: 0})
 }
 
 func (h *Handler) handleMeasure(w http.ResponseWriter, r *http.Request, params url.Values) {
@@ -511,11 +575,11 @@ func (h *Handler) handleMeasure(w http.ResponseWriter, r *http.Request, params u
 	newCnt, dupCnt, err := h.store.StoreReadings(ctx, sc.ID, inputs)
 	if err != nil {
 		h.log.Error("store readings failed", "scale_id", sc.ID, "err", err)
-		writeJSON(w, http.StatusInternalServerError, map[string]any{"status": 500, "error": "storage error"})
+		writeJSON(w, http.StatusInternalServerError, statusResponse{Status: 500, Error: "storage error"})
 		return
 	}
 	h.log.Info("stored scale measurements", "scale", sc.Label, "new", newCnt, "duplicates", dupCnt, "attribution", attribution)
-	writeJSON(w, http.StatusOK, map[string]any{"status": 0})
+	writeJSON(w, http.StatusOK, statusResponse{Status: 0})
 }
 
 type rosterUser struct {
@@ -663,7 +727,7 @@ func defaultStr(v, fallback string) string {
 }
 
 func writeScaleError(w http.ResponseWriter, status int, reason string) {
-	writeJSON(w, status, map[string]any{"status": status, "error": reason})
+	writeJSON(w, status, statusResponse{Status: status, Error: reason})
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {
