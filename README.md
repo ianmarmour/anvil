@@ -14,7 +14,7 @@ Multi-arch (`linux/amd64`, `linux/arm64`) images publish automatically to GHCR o
 docker compose up -d
 ```
 
-See [docker-compose.yml](docker-compose.yml) to customize ports, timezone, or storage (Withings scales connect on port `80` for HTTP or port `443` behind an HTTPS reverse proxy). Once running, open the Web UI, set your password, and create your household user(s).
+See [docker-compose.yml](docker-compose.yml) and [docs/docker.md](docs/docker.md) for ports, environment variables, reverse-proxy HTTPS setup, and upgrades. Once running, open the Web UI, set your password, and create your household user(s).
 
 ### 2. Build `anvil-cli` & Pull Archived Firmware (Git LFS)
 
@@ -60,8 +60,9 @@ Generate and sign the **Anvil Health Sync** iOS Shortcut (logs Weight, Body Fat 
 ```
 
 1. Double-click `Anvil Health Sync.shortcut` (or AirDrop it to your iPhone) to import it into Apple Shortcuts.
-2. Paste your Anvil Sync/Admin API password into the **API Password** box at the top of the shortcut.
-3. Run it once on your iPhone to grant Health write permissions, then optionally add a daily **Shortcuts → Automation** (Time of Day or When Health Is Opened → Run Immediately).
+2. Paste your Anvil Sync/Admin API password into the **API Password** box and run it once to grant Health permissions.
+
+See [docs/apple-health.md](docs/apple-health.md) for detailed iPhone setup, multi-user shortcuts, and automatic recurring sync automations.
 
 ## Development
 

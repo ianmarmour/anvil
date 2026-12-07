@@ -1,6 +1,7 @@
 .git
 .github
 bin/
+docs/
 firmware/
 local/
 *.shortcut
