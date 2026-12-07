@@ -68,12 +68,6 @@ Generate and sign the **Anvil Health Sync** iOS Shortcut (logs Weight, Body Fat 
 
 See [docs/apple-health.md](docs/apple-health.md) for detailed iPhone setup, multi-user shortcuts, and automatic recurring sync automations.
 
-## Screenshots
-
-| Scales & Sync Log | API & Integrations |
-| --- | --- |
-| ![Scales and Sync Log](docs/images/scales.png) | ![API Endpoints and Passwords](docs/images/api.png) |
-
 ## Development
 
 See [AGENTS.md](AGENTS.md) for Go standards. Before committing:
