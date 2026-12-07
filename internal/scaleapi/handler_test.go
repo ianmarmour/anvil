@@ -77,15 +77,26 @@ func TestWBS13FullSyncFlow(t *testing.T) {
 
 	// 2. /session new
 	hash := sha256Hex(rawMAC + ":" + secret + ":" + nonce)
-	code, resp = postForm(t, h, "/session", url.Values{
+	sessReq := httptest.NewRequest(http.MethodPost, "/session", strings.NewReader(url.Values{
 		"action":     {"new"},
 		"auth":       {rawMAC},
 		"hash":       {hash},
 		"hashmethod": {"sha256"},
 		"currentfw":  {"103"},
-	})
+	}.Encode()))
+	sessReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	sessRec := httptest.NewRecorder()
+	h.ServeHTTP(sessRec, sessReq)
+	code = sessRec.Code
+	rawSess := strings.TrimSpace(sessRec.Body.String())
+	if err := json.Unmarshal(sessRec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("decode /session JSON: %v (raw=%s)", err, rawSess)
+	}
 	if code != 200 || resp["status"].(float64) != 0 {
 		t.Fatalf("/session new failed: %d %+v", code, resp)
+	}
+	if !strings.HasPrefix(rawSess, `{"status":0,"body":{"sessionid":`) {
+		t.Fatalf("/session wire JSON order mismatch: %s", rawSess)
 	}
 	sBody := resp["body"].(map[string]any)
 	sid := sBody["sessionid"].(string)
@@ -108,6 +119,21 @@ func TestWBS13FullSyncFlow(t *testing.T) {
 		if code != 200 || resp["status"].(float64) != 0 {
 			t.Fatalf("%s failed: %d %+v", tc.path, code, resp)
 		}
+	}
+
+	// Verify exact JSON field order on /v2/screen: WBS13's streaming parser
+	// drops screens if "screens" precedes "userid" in the wire JSON.
+	screenReq := httptest.NewRequest(http.MethodPost, "/v2/screen", strings.NewReader(url.Values{
+		"action":    {"getbydeviceid"},
+		"sessionid": {sid},
+	}.Encode()))
+	screenReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	screenRec := httptest.NewRecorder()
+	h.ServeHTTP(screenRec, screenReq)
+	rawScreen := strings.TrimSpace(screenRec.Body.String())
+	wantScreen := `{"status":0,"body":{"device":[],"user":[{"userid":1,"screens":[{"id":2,"src":1,"embid":2,"rk":1},{"id":1,"src":1,"embid":1,"rk":2},{"id":3,"src":1,"embid":3,"rk":3}]}]}}`
+	if rawScreen != wantScreen {
+		t.Fatalf("/v2/screen wire JSON order mismatch:\ngot:  %s\nwant: %s", rawScreen, wantScreen)
 	}
 
 	// 4. /measure batchstore (WBS13 two-group payload: weight+BIA and separate HR)

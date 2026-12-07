@@ -449,16 +449,23 @@ func (s *Session) WiFi(ctx context.Context) (ssid string, unset bool, err error)
 	return string(data[1:end]), false, nil
 }
 
+// WiFiResult holds the scale's response to a Wi-Fi connect/test request.
+type WiFiResult struct {
+	Joined     bool
+	StoredSSID string
+	RawStatus  []byte
+}
+
 // ConnectWiFi sends WPA2 Wi-Fi credentials to the scale and verifies join status.
-func (s *Session) ConnectWiFi(ctx context.Context, ssid, password string) (joined bool, storedSSID string, err error) {
+func (s *Session) ConnectWiFi(ctx context.Context, ssid, password string) (*WiFiResult, error) {
 	if err := s.requireWBS13(); err != nil {
-		return false, "", err
+		return nil, err
 	}
 	if !s.Identity.OwnerFirmware {
-		return false, "", errors.New("configuring Wi-Fi requires YOW firmware (v100–v103)")
+		return nil, errors.New("configuring Wi-Fi requires YOW firmware (v100–v103)")
 	}
 	if !isASCII(ssid) || !isASCII(password) || len(ssid) < 1 || len(ssid) > 32 || len(password) < 8 || len(password) > 63 {
-		return false, "", errors.New("SSID must be 1–32 ASCII bytes and WPA2 password 8–63 ASCII bytes")
+		return nil, errors.New("SSID must be 1–32 ASCII bytes and WPA2 password 8–63 ASCII bytes")
 	}
 
 	credVal := make([]byte, 0, 2+len(ssid)+len(password))
@@ -470,18 +477,24 @@ func (s *Session) ConnectWiFi(ctx context.Context, ssid, password string) (joine
 	payload := append(EncodeTLV(TagWifiCreds, credVal), EncodeTLV(TagWifiFlag, nil)...)
 	reply, err := s.request(ctx, CmdWifiConnect, payload, 90*time.Second)
 	if err != nil {
-		return false, "", err
+		return nil, err
 	}
 	res, err := reply.Value(TagWifiResult)
 	if err != nil || len(res) < 2 {
-		return false, "", errors.New("missing Wi-Fi connection result")
+		return nil, errors.New("missing Wi-Fi connection result")
 	}
-	joined = res[0] == 0 && res[1] == 0
+	rawCopy := make([]byte, len(res))
+	copy(rawCopy, res)
+	joined := res[0] == 0 && res[1] == 0
 	stored, _, err := s.WiFi(ctx)
 	if err != nil {
-		return joined, "", err
+		return &WiFiResult{Joined: joined, RawStatus: rawCopy}, err
 	}
-	return joined, stored, nil
+	return &WiFiResult{
+		Joined:     joined,
+		StoredSSID: stored,
+		RawStatus:  rawCopy,
+	}, nil
 }
 
 // SetTime configures the scale's UTC clock and timezone transition triplet.

@@ -402,13 +402,13 @@ func cmdSetup(ctx context.Context, args []string) error {
 			return errors.New("--password is required when --ssid is provided")
 		}
 		fmt.Printf("\nConfiguring Wi-Fi network %q (scale will test connection)...\n", *ssid)
-		joined, stored, err := session.ConnectWiFi(ctx, *ssid, *password)
+		res, err := session.ConnectWiFi(ctx, *ssid, *password)
 		if err != nil {
 			return err
 		}
-		fmt.Printf("  Stored SSID: %q | Join status: %v\n", stored, joined)
-		if !joined {
-			fmt.Println("  Warning: scale reported Wi-Fi join failure. Verify your 2.4 GHz SSID/password and that your server is reachable.")
+		fmt.Printf("  Stored SSID: %q | Join status: %v | Raw result (0x0106): %x\n", res.StoredSSID, res.Joined, res.RawStatus)
+		if !res.Joined {
+			fmt.Println("  Warning: scale reported Wi-Fi join failure. Verify your 2.4 GHz SSID/password (WPA2) and that your server is reachable.")
 		}
 	}
 
@@ -517,11 +517,11 @@ func cmdWizard(ctx context.Context, args []string) error {
 		fmt.Printf("Saved server: %s://%s\n", target.Transport, target.Host)
 	}
 	if ssid != "" {
-		joined, stored, err := session.ConnectWiFi(ctx, ssid, pass)
+		res, err := session.ConnectWiFi(ctx, ssid, pass)
 		if err != nil {
 			return err
 		}
-		fmt.Printf("Wi-Fi stored=%q joined=%v\n", stored, joined)
+		fmt.Printf("Wi-Fi stored=%q joined=%v raw=%x\n", res.StoredSSID, res.Joined, res.RawStatus)
 	}
 	trip, err := tz.Compute(zone, time.Now())
 	if err == nil {
