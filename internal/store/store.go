@@ -1093,22 +1093,55 @@ LIMIT 1`, userID, userID, sinceUnix)
 	return r, nil
 }
 
-// AckHealthSyncReading records that readingID was imported into Apple Health for userID.
+// SiblingReadings returns all readings from the same scale, user, and measurement
+// timestamp (for example, the WBS13 heart-rate group paired with a weight+BIA group).
+func (s *Store) SiblingReadings(ctx context.Context, scaleID, userID, meastime int64) ([]Reading, error) {
+	rows, err := s.db.QueryContext(ctx, `
+SELECT r.id, r.scale_id, s.label, r.user_id, r.attribution, r.candidate_ids, r.attribstatus,
+	r.meastime, r.time_quality, r.weight_value, r.weight_unit, r.measures_json, r.group_json,
+	r.payload_hash, r.attempts, r.first_received_at, r.last_received_at, h.synced_at
+FROM readings r
+JOIN scales s ON s.id = r.scale_id
+LEFT JOIN health_sync_receipts h ON h.user_id = r.user_id AND h.reading_id = r.id
+WHERE r.scale_id = ? AND r.user_id = ? AND r.meastime = ?
+ORDER BY r.id ASC`, scaleID, userID, meastime)
+	if err != nil {
+		return nil, fmt.Errorf("query sibling readings: %w", err)
+	}
+	defer rows.Close()
+
+	var out []Reading
+	for rows.Next() {
+		r, err := scanReading(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scan sibling reading: %w", err)
+		}
+		out = append(out, *r)
+	}
+	return out, rows.Err()
+}
+
+// AckHealthSyncReading records that readingID (and any same-timestamp sibling groups
+// such as heart rate) was imported into Apple Health for userID.
 func (s *Store) AckHealthSyncReading(ctx context.Context, userID, readingID int64) error {
-	var exists int
+	var scaleID, meastime int64
 	err := s.db.QueryRowContext(ctx,
-		"SELECT 1 FROM readings WHERE id=? AND user_id=? AND weight_value IS NOT NULL",
-		readingID, userID).Scan(&exists)
+		"SELECT scale_id, meastime FROM readings WHERE id=? AND user_id=? AND weight_value IS NOT NULL",
+		readingID, userID).Scan(&scaleID, &meastime)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrNotFound
 	}
 	if err != nil {
 		return fmt.Errorf("verify reading for ack: %w", err)
 	}
-	_, err = s.db.ExecContext(ctx,
-		"INSERT OR IGNORE INTO health_sync_receipts(user_id, reading_id, synced_at) VALUES(?, ?, ?)",
-		userID, readingID, time.Now().Unix())
-	return err
+	now := time.Now().Unix()
+	if _, err := s.db.ExecContext(ctx, `
+INSERT OR IGNORE INTO health_sync_receipts(user_id, reading_id, synced_at)
+SELECT ?, id, ? FROM readings WHERE scale_id = ? AND user_id = ? AND meastime = ?`,
+		userID, now, scaleID, userID, meastime); err != nil {
+		return fmt.Errorf("record health sync receipt: %w", err)
+	}
+	return nil
 }
 
 // RequeueHealthSync clears Apple Health receipts for a user so readings can be re-imported.

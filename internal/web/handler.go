@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -51,6 +52,7 @@ type Store interface {
 	DeleteUser(ctx context.Context, id int64) error
 
 	Readings(ctx context.Context, f store.ReadingFilter) ([]store.Reading, error)
+	SiblingReadings(ctx context.Context, scaleID, userID, meastime int64) ([]store.Reading, error)
 	AssignReading(ctx context.Context, readingID, userID int64) error
 	NextHealthSyncReading(ctx context.Context, userID int64, sinceUnix int64) (*store.Reading, error)
 	AckHealthSyncReading(ctx context.Context, userID, readingID int64) error
@@ -291,13 +293,56 @@ func (h *Handler) handleHealthSyncNext(w http.ResponseWriter, r *http.Request) {
 	if row != nil && row.WeightValue != nil && row.WeightUnit != nil {
 		kg, err := metrics.Decimal(*row.WeightValue, *row.WeightUnit)
 		if err == nil {
-			reading = map[string]any{
+			combined := metrics.Named(row.Measures, row.WeightValue, row.WeightUnit)
+			if siblings, sErr := h.store.SiblingReadings(ctx, row.ScaleID, u.ID, row.Meastime); sErr == nil {
+				for _, sib := range siblings {
+					if sib.ID == row.ID {
+						continue
+					}
+					for k, v := range metrics.Named(sib.Measures, sib.WeightValue, sib.WeightUnit) {
+						if _, exists := combined[k]; !exists {
+							combined[k] = v
+						}
+					}
+				}
+			}
+
+			rec := map[string]any{
 				"id":           row.ID,
 				"scale":        row.ScaleLabel,
 				"weight_kg":    kg,
 				"date":         time.Unix(orderingTime(*row), 0).UTC().Format(time.RFC3339),
 				"time_quality": row.TimeQuality,
 			}
+			if pct, ok := combined["fat_ratio_pct"]; ok && pct > 0 {
+				rec["body_fat_pct"] = math.Round(pct*10) / 10
+			} else if fatKG, ok := combined["fat_mass_kg"]; ok && fatKG > 0 && kg > 0 {
+				rec["body_fat_pct"] = math.Round((fatKG/kg)*1000) / 10
+			}
+			if ffm, ok := combined["fat_free_mass_kg"]; ok && ffm > 0 {
+				rec["lean_body_mass_kg"] = ffm
+			}
+			if u.HeightCM > 0 && kg > 0 {
+				hm := u.HeightCM / 100.0
+				rec["bmi"] = math.Round((kg/(hm*hm))*10) / 10
+			}
+			if hr, ok := combined["heart_rate_bpm"]; ok && hr > 0 {
+				rec["heart_rate_bpm"] = hr
+			}
+			for _, extra := range []string{
+				"fat_mass_kg",
+				"muscle_mass_kg",
+				"water_mass_kg",
+				"bone_mass_kg",
+				"visceral_fat_index",
+				"basal_metabolic_rate_kcal",
+				"metabolic_age_years",
+			} {
+				if v, ok := combined[extra]; ok {
+					rec[extra] = v
+				}
+			}
+			reading = rec
 		}
 	}
 
