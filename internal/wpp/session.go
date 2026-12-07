@@ -102,6 +102,21 @@ func (s *Session) push(item inboxItem) {
 	}
 }
 
+// WaitDisconnect blocks until the scale drops the BLE link (for example during
+// an automatic post-OTA reboot) or ctx expires.
+func (s *Session) WaitDisconnect(ctx context.Context) error {
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case item := <-s.inbox:
+			if item.err != nil {
+				return nil
+			}
+		}
+	}
+}
+
 func (s *Session) Close() error {
 	s.mu.Lock()
 	s.closed = true
