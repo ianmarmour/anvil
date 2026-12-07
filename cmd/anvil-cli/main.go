@@ -19,6 +19,7 @@ import (
 
 	"github.com/ianmarmour/anvil/internal/ble"
 	"github.com/ianmarmour/anvil/internal/firmware"
+	"github.com/ianmarmour/anvil/internal/shortcut"
 	"github.com/ianmarmour/anvil/internal/tz"
 	"github.com/ianmarmour/anvil/internal/wpp"
 )
@@ -46,6 +47,8 @@ func main() {
 		err = cmdSetup(ctx, os.Args[2:])
 	case "wizard":
 		err = cmdWizard(ctx, os.Args[2:])
+	case "shortcut":
+		err = cmdShortcut(ctx, os.Args[2:])
 	case "-h", "--help", "help":
 		printUsage()
 		return
@@ -74,6 +77,7 @@ Commands:
   flash      Flash verified YOW v103 firmware to a WBS13 scale over BLE OTA
   setup      Configure owner server, Wi-Fi, clock, Complete Setup, and enroll
   wizard     Interactive step-by-step setup guide for a WBS13 scale
+  shortcut   Build and sign the Apple Health Sync iOS Shortcut (macOS)
 
 Run 'anvil-cli <command> -h' for command flags.`)
 }
@@ -580,5 +584,39 @@ func enrollScale(ctx context.Context, baseURL, adminPassword, label string, id *
 		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
 		return fmt.Errorf("server returned HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(msg)))
 	}
+	return nil
+}
+
+func cmdShortcut(ctx context.Context, args []string) error {
+	fs := flag.NewFlagSet("shortcut", flag.ExitOnError)
+	serverURL := fs.String("url", "http://YOUR-TRUENAS-IP:8080", "Anvil server URL (no trailing slash)")
+	user := fs.String("user", "IAN", "3-letter user tag or numeric user ID")
+	password := fs.String("password", "ENTER_API_PASSWORD", "Anvil Sync/Admin API password (leave placeholder to edit in Shortcuts)")
+	since := fs.String("since", "2026-01-01", "Sync readings on or after YYYY-MM-DD")
+	out := fs.String("out", filepath.Join("connectors", "apple-health", "Anvil Health Sync.shortcut"), "Output file path")
+	unsigned := fs.Bool("unsigned", false, "Write unsigned XML plist without invoking macOS 'shortcuts sign'")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+
+	cfg := shortcut.Config{
+		ServerURL: *serverURL,
+		User:      *user,
+		Password:  *password,
+		Since:     *since,
+	}
+
+	if *unsigned {
+		if err := shortcut.WriteUnsigned(cfg, *out); err != nil {
+			return err
+		}
+		fmt.Printf("Built unsigned shortcut plist: %s\n", *out)
+		return nil
+	}
+
+	if err := shortcut.WriteSigned(ctx, cfg, *out); err != nil {
+		return err
+	}
+	fmt.Printf("Built signed shortcut: %s\n", *out)
 	return nil
 }
