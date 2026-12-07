@@ -34,17 +34,21 @@
     }
     header {
       border-bottom: 1px solid var(--border);
-      padding: 0.75rem 1.5rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      flex-wrap: wrap;
       background: rgba(13, 19, 31, 0.88);
       backdrop-filter: blur(12px);
       position: sticky;
       top: 0;
       z-index: 20;
+    }
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
     }
     .brand {
       display: flex;
@@ -341,15 +345,17 @@
 </head>
 <body>
   <header>
-    <div class="brand">Anvil</div>
-    <div id="headerControls" class="header-right hidden">
-      <nav id="nav">
-        <button data-tab="dashboard" class="active">Dashboard</button>
-        <button data-tab="users">Users</button>
-        <button data-tab="scales">Scales</button>
-        <button data-tab="api">API</button>
-      </nav>
-      <button id="logoutBtn" class="btn-ghost" type="button">Sign Out</button>
+    <div class="header-inner">
+      <div class="brand">Anvil</div>
+      <div id="headerControls" class="header-right hidden">
+        <nav id="nav">
+          <button data-tab="dashboard" class="active">Dashboard</button>
+          <button data-tab="users">Users</button>
+          <button data-tab="scales">Scales</button>
+          <button data-tab="api">API</button>
+        </nav>
+        <button id="logoutBtn" class="btn-ghost" type="button">Sign Out</button>
+      </div>
     </div>
   </header>
 
