@@ -59,7 +59,9 @@ Generate and sign the **Anvil Health Sync** iOS Shortcut (logs Weight, Body Fat 
 ./bin/anvil-cli shortcut --url http://YOUR_SERVER_HOST_OR_IP --user IAN
 ```
 
-See [connectors/apple-health/README.md](connectors/apple-health/README.md) for iPhone import and automatic daily sync instructions.
+1. Double-click `Anvil Health Sync.shortcut` (or AirDrop it to your iPhone) to import it into Apple Shortcuts.
+2. Paste your Anvil Sync/Admin API password into the **API Password** box at the top of the shortcut.
+3. Run it once on your iPhone to grant Health write permissions, then optionally add a daily **Shortcuts → Automation** (Time of Day or When Health Is Opened → Run Immediately).
 
 ## Development
 
