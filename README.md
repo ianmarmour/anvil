@@ -2,6 +2,8 @@
 
 Self-hosted Go toolkit and Wi-Fi sync server for **Withings Body Smart (WBS13)** smart scales with **Apple Health** sync and zero subscriptions.
 
+![Anvil Dashboard](docs/images/dashboard.png)
+
 Based on firmware patches and protocol research from [YourOwnWeigh](https://github.com/tomanthony/YourOwnWeigh) (MIT License).
 
 ## Quick Start
@@ -63,6 +65,12 @@ Generate and sign the **Anvil Health Sync** iOS Shortcut (logs Weight, Body Fat 
 2. Paste your Anvil Sync/Admin API password into the **API Password** box and run it once to grant Health permissions.
 
 See [docs/apple-health.md](docs/apple-health.md) for detailed iPhone setup, multi-user shortcuts, and automatic recurring sync automations.
+
+## Screenshots
+
+| Scales & Sync Log | API & Integrations |
+| --- | --- |
+| ![Scales and Sync Log](docs/images/scales.png) | ![API Endpoints and Passwords](docs/images/api.png) |
 
 ## Development
 
