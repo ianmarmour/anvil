@@ -83,53 +83,10 @@
       background: var(--accent-dim);
       border-color: rgba(45, 212, 191, 0.28);
     }
-    .live-group {
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-    }
-    .live-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 0.38rem 0.7rem;
-      border-radius: 8px;
-      font-size: 0.8rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: border-color 0.15s, color 0.15s;
-    }
-    .live-pill.on {
-      color: var(--accent);
-      border-color: rgba(45, 212, 191, 0.3);
-      background: var(--accent-dim);
-    }
-    .live-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--muted);
-    }
-    .live-pill.on .live-dot {
-      background: var(--accent);
-      animation: pulse 2s infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.82); }
-    }
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
     .spin { display: inline-block; animation: spin 0.7s linear infinite; }
-    .updated-at {
-      font-size: 0.76rem;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
     main { max-width: 1120px; margin: 1.5rem auto; padding: 0 1.25rem 3.5rem; }
     .card {
       background: var(--surface);
@@ -391,15 +348,9 @@
         <button data-tab="scales">Scales</button>
         <button data-tab="api">API</button>
       </nav>
-      <div class="live-group">
-        <button id="liveToggle" class="live-pill on" type="button" title="Toggle automatic 10-second live refresh">
-          <span class="live-dot"></span><span id="liveLabel">Live</span>
-        </button>
-        <button id="refreshBtn" class="btn-ghost" type="button" title="Refresh now">
-          <span id="refreshIcon">&#x21bb;</span> Refresh
-        </button>
-        <span id="updatedAt" class="updated-at"></span>
-      </div>
+      <button id="refreshBtn" class="btn-ghost" type="button" title="Refresh now">
+        <span id="refreshIcon">&#x21bb;</span> Refresh
+      </button>
       <button id="logoutBtn" class="btn-ghost" type="button">Sign Out</button>
     </div>
   </header>
@@ -521,7 +472,7 @@
         <div class="card">
           <div class="card-head">
             <h2>Recent Scale Sync Audit</h2>
-            <span class="muted">Updates automatically while Live is on</span>
+            <span class="muted">Updates automatically</span>
           </div>
           <div style="overflow-x:auto">
             <table>
@@ -600,7 +551,6 @@
       unit: localStorage.getItem('anvil_unit') || 'lb',
       userFilter: localStorage.getItem('anvil_user_filter') || 'all',
       chartMetric: localStorage.getItem('anvil_chart_metric') || 'weight',
-      live: localStorage.getItem('anvil_live') !== 'false',
       loading: false,
       timer: null,
       toastTimer: null,
@@ -659,15 +609,12 @@
     function syncSegButtons() {
       document.querySelectorAll('[data-unit]').forEach(b => b.classList.toggle('active', b.dataset.unit === state.unit));
       document.querySelectorAll('[data-metric]').forEach(b => b.classList.toggle('active', b.dataset.metric === state.chartMetric));
-      const liveBtn = document.getElementById('liveToggle');
-      liveBtn.classList.toggle('on', state.live);
-      document.getElementById('liveLabel').textContent = state.live ? 'Live' : 'Paused';
     }
 
-    function scheduleLive() {
+    function scheduleAutoRefresh() {
       clearInterval(state.timer);
       state.timer = null;
-      if (!state.authenticated || !state.live) return;
+      if (!state.authenticated) return;
       state.timer = setInterval(() => {
         if (document.visibilityState === 'visible') {
           loadAll({ silent: true });
@@ -676,7 +623,7 @@
     }
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && state.authenticated && state.live) {
+      if (document.visibilityState === 'visible' && state.authenticated) {
         loadAll({ silent: true });
       }
     });
@@ -701,7 +648,7 @@
         document.getElementById('appView').classList.remove('hidden');
         document.getElementById('headerControls').classList.remove('hidden');
         await loadAll({ silent: true });
-        scheduleLive();
+        scheduleAutoRefresh();
       }
     }
 
@@ -763,14 +710,6 @@
       renderDashboard();
     });
 
-    document.getElementById('liveToggle').addEventListener('click', () => {
-      state.live = !state.live;
-      localStorage.setItem('anvil_live', String(state.live));
-      syncSegButtons();
-      scheduleLive();
-      if (state.live) loadAll({ silent: true });
-    });
-
     document.getElementById('refreshBtn').addEventListener('click', () => loadAll({ silent: false }));
 
     document.querySelectorAll('[data-copy]').forEach(btn => {
@@ -811,7 +750,7 @@
         renderScales();
         renderAPI();
         const nowStr = new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' });
-        document.getElementById('updatedAt').textContent = `Updated ${nowStr}`;
+        btn.title = `Refresh now (last updated ${nowStr})`;
         if (!silent) showToast('Refreshed');
       } catch (err) {
         if (!silent) showToast(`Refresh failed: ${err.message}`, true);
