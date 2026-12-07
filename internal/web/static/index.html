@@ -422,7 +422,30 @@
       renderChart(filtered.filter(r => r.weight_kg != null).slice(0, 30).reverse());
 
       const userMap = Object.fromEntries(state.users.map(u => [u.id, u]));
-      document.getElementById('readingsBody').innerHTML = filtered.slice(0, 50).map(r => {
+      // Merge sibling WBS13 groups sharing the same timestamp, scale, and user (e.g. weight+BIA and HR).
+      const grouped = [];
+      const groupByKey = new Map();
+      for (const r of filtered) {
+        const key = `${r.scale}|${r.user_id ?? 'u'}|${r.meastime || r.ordering_time}`;
+        const existing = groupByKey.get(key);
+        if (!existing) {
+          const copy = { ...r, metrics: { ...(r.metrics || {}) } };
+          groupByKey.set(key, copy);
+          grouped.push(copy);
+        } else {
+          if (existing.weight_kg == null && r.weight_kg != null) {
+            existing.id = r.id;
+            existing.weight_kg = r.weight_kg;
+            existing.health_sync_acknowledged_at = r.health_sync_acknowledged_at;
+          }
+          if (r.metrics) {
+            for (const [k, v] of Object.entries(r.metrics)) {
+              if (existing.metrics[k] == null) existing.metrics[k] = v;
+            }
+          }
+        }
+      }
+      document.getElementById('readingsBody').innerHTML = grouped.slice(0, 50).map(r => {
         const u = userMap[r.user_id];
         const compParts = [];
         if (r.metrics) {

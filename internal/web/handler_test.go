@@ -57,8 +57,8 @@ func TestReadingsAndAppleHealthSyncFlow(t *testing.T) {
 			TimeQuality:  "trusted",
 			WeightValue:  &wVal,
 			WeightUnit:   &wUnit,
-			MeasuresJSON: `[{"type":1,"value":82340,"unit":-3},{"type":8,"value":14500,"unit":-3}]`,
-			GroupJSON:    fmt.Sprintf(`{"meastime":%d,"measures":[{"type":1,"value":82340,"unit":-3},{"type":8,"value":14500,"unit":-3}]}`, ts),
+			MeasuresJSON: `[{"type":1,"value":82340,"unit":-3},{"type":5,"value":6784,"unit":-2},{"type":8,"value":14500,"unit":-3}]`,
+			GroupJSON:    fmt.Sprintf(`{"meastime":%d,"measures":[{"type":1,"value":82340,"unit":-3},{"type":5,"value":6784,"unit":-2},{"type":8,"value":14500,"unit":-3}]}`, ts),
 			PayloadHash:  "hash-weight",
 		},
 		{
@@ -97,9 +97,13 @@ func TestReadingsAndAppleHealthSyncFlow(t *testing.T) {
 	}
 	var nextResp struct {
 		Reading *struct {
-			ID       int64   `json:"id"`
-			WeightKG float64 `json:"weight_kg"`
-			Date     string  `json:"date"`
+			ID             int64   `json:"id"`
+			WeightKG       float64 `json:"weight_kg"`
+			BodyFatPct     float64 `json:"body_fat_pct"`
+			LeanBodyMassKG float64 `json:"lean_body_mass_kg"`
+			BMI            float64 `json:"bmi"`
+			HeartRateBPM   float64 `json:"heart_rate_bpm"`
+			Date           string  `json:"date"`
 		} `json:"reading"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &nextResp); err != nil {
@@ -107,6 +111,9 @@ func TestReadingsAndAppleHealthSyncFlow(t *testing.T) {
 	}
 	if nextResp.Reading == nil || nextResp.Reading.WeightKG != 82.34 {
 		t.Fatalf("unexpected health-sync next reading: %+v", nextResp.Reading)
+	}
+	if nextResp.Reading.BodyFatPct != 17.6 || nextResp.Reading.LeanBodyMassKG != 67.84 || nextResp.Reading.BMI != 25.4 || nextResp.Reading.HeartRateBPM != 64 {
+		t.Fatalf("expected merged BIA + HR metrics in health-sync next, got %+v", nextResp.Reading)
 	}
 
 	// 3. POST /api/users/IAN/health-sync/ack

@@ -8,6 +8,7 @@ Run on macOS with the Apple Shortcuts CLI installed:
 
 from __future__ import annotations
 
+import argparse
 import plistlib
 import subprocess
 import tempfile
@@ -94,21 +95,64 @@ def http_headers(auth: dict) -> dict:
     }
 
 
+def log_optional_metric(
+    actions: list[dict],
+    reading_id_uuid: str,
+    date_uuid: str,
+    json_key: str,
+    value_name: str,
+    sample_type: str,
+    unit: str,
+) -> None:
+    """Extract a metric key from Reading and log it to Apple Health if present."""
+    val_action, val_uuid = dictionary_value(json_key, reading_id_uuid, "Reading", value_name)
+    actions.append(val_action)
+    guard = uid()
+    actions.append(
+        action(
+            "conditional",
+            GroupingIdentifier=guard,
+            WFControlFlowMode=0,
+            WFCondition=100,
+            WFInput={"Type": "Variable", "Variable": attachment(output(val_uuid, value_name))},
+        )
+    )
+    actions.append(
+        action(
+            "health.quantity.log",
+            UUID=uid(),
+            WFQuantitySampleType=sample_type,
+            WFQuantitySampleQuantity={
+                "Value": {"Magnitude": output(val_uuid, value_name), "Unit": unit},
+                "WFSerializationType": "WFQuantityFieldValue",
+            },
+            WFQuantitySampleDate=attachment(output(date_uuid, "Date")),
+        )
+    )
+    actions.append(action("conditional", GroupingIdentifier=guard, WFControlFlowMode=2))
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Build a signed Apple Health Sync iOS Shortcut for Anvil.")
+    parser.add_argument("--url", default="http://YOUR-TRUENAS-IP:8080", help="Default Anvil server URL (no trailing slash)")
+    parser.add_argument("--user", default="IAN", help="Default 3-letter user tag or numeric ID")
+    args = parser.parse_args()
+
     actions: list[dict] = []
     actions.append(
         action(
             "comment",
             WFCommentActionText=(
                 "Edit the three Text actions below: your Anvil server URL (including http:// or https://, "
-                "no trailing slash), your Sync/Admin API password, and your 3-letter user tag (e.g. IAN) or numeric ID."
+                "no trailing slash), your Sync/Admin API password, and your 3-letter user tag (e.g. IAN) or numeric ID. "
+                "Logs Weight, Body Fat %, Lean Body Mass, BMI, and Heart Rate to Apple Health."
             ),
         )
     )
 
-    host_action, host = text_action("http://YOUR-TRUENAS-IP:8080", "Server URL")
+    host_action, host = text_action(args.url.rstrip("/"), "Server URL")
     password_action, password = text_action("ENTER_API_PASSWORD", "API Password")
-    user_action, user = text_action("IAN", "User ID or Short Name")
+    user_action, user = text_action(args.user, "User ID or Short Name")
     actions.extend([host_action, password_action, user_action])
 
     creds_action, creds = text_action(
@@ -258,6 +302,10 @@ def main() -> None:
             WFQuantitySampleDate=attachment(output(date_val, "Date")),
         )
     )
+    log_optional_metric(actions, reading, date_val, "body_fat_pct", "Body Fat %", "Body Fat Percentage", "%")
+    log_optional_metric(actions, reading, date_val, "lean_body_mass_kg", "Lean Body Mass kg", "Lean Body Mass", "kg")
+    log_optional_metric(actions, reading, date_val, "bmi", "BMI", "Body Mass Index", "count")
+    log_optional_metric(actions, reading, date_val, "heart_rate_bpm", "Heart Rate bpm", "Heart Rate", "count/min")
 
     ack_url = token_string(
         [
