@@ -1,20 +1,20 @@
 # Anvil
 
-Self-hosted Go toolkit and Wi-Fi sync server for **Withings Body Smart (WBS13)** smart scales — built for **TrueNAS SCALE** and **Apple Health** with zero subscriptions.
+Self-hosted Go toolkit and Wi-Fi sync server for **Withings Body Smart (WBS13)** smart scales with **Apple Health** sync and zero subscriptions.
 
 Based on firmware patches and protocol research from [YourOwnWeigh](https://github.com/tomanthony/YourOwnWeigh) (MIT License).
 
 ## Quick Start
 
-### 1. Deploy `anvil-server` on TrueNAS SCALE
+### 1. Run `anvil-server` (Docker)
 
-Multi-arch (`linux/amd64`, `linux/arm64`) Docker images publish automatically to GHCR on every merge to `main`:
+Multi-arch (`linux/amd64`, `linux/arm64`) images publish automatically to GHCR on every merge to `main`:
 
 ```sh
-docker pull ghcr.io/ianmarmour/anvil:latest
+docker compose up -d
 ```
 
-See [deploy/truenas/README.md](deploy/truenas/README.md) and [deploy/truenas/docker-compose.yml](deploy/truenas/docker-compose.yml) for the TrueNAS SCALE Custom App YAML. Once running, open the Web UI, set your password, and create your household user(s).
+See [docker-compose.yml](docker-compose.yml) to customize ports, timezone, or storage (Withings scales connect on port `80` for HTTP or port `443` behind an HTTPS reverse proxy). Once running, open the Web UI, set your password, and create your household user(s).
 
 ### 2. Build `anvil-cli` & Pull Archived Firmware (Git LFS)
 

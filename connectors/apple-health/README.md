@@ -6,9 +6,9 @@ Anvil exposes a YourOwnWeigh-compatible Apple Health Sync API (`/api/users/<USER
 
 1. Generate the signed iOS Shortcut on your Mac using `anvil-cli`:
    ```sh
-   go run ./cmd/anvil-cli shortcut --url http://YOUR-TRUENAS-IP --user IAN
+   go run ./cmd/anvil-cli shortcut --url http://YOUR_SERVER_IP --user IAN
    ```
-   *(Or `./bin/anvil-cli shortcut --url http://YOUR-TRUENAS-IP --user IAN` if you have already built `bin/anvil-cli`.)*
+   *(Or `./bin/anvil-cli shortcut --url http://YOUR_SERVER_IP --user IAN` if you have already built `bin/anvil-cli`.)*
 2. Double-click `connectors/apple-health/Anvil Health Sync.shortcut` to import it into Apple Shortcuts (iCloud Sync copies it to your iPhone automatically).
 3. Edit the first three **Text** actions if needed:
    - **Server URL:** Your `anvil-server` URL (e.g., `https://scale.yourdomain.com` or `http://192.168.1.2`, no trailing slash).

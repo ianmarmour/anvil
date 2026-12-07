@@ -355,7 +355,7 @@ func cmdFlash(ctx context.Context, args []string) error {
 	fmt.Println("\nWait ~30 seconds for the scale to finish installing v103 and boot (it will display a smiley face).")
 	fmt.Println("Then put the scale back into setup mode (hold back button ~3s) and run:")
 	fmt.Println("  sudo ./bin/anvil-cli probe --show-secret")
-	fmt.Println("  sudo ./bin/anvil-cli setup --host YOUR_TRUENAS_HOST --transport http --ssid YOUR_WIFI --password YOUR_WIFI_PASS --complete")
+	fmt.Println("  sudo ./bin/anvil-cli setup --host YOUR_SERVER_HOST --transport http --ssid YOUR_WIFI --password YOUR_WIFI_PASS --complete")
 	return nil
 }
 
@@ -504,7 +504,7 @@ func cmdWizard(ctx context.Context, args []string) error {
 	}
 	defer session.Close()
 
-	host := prompt("Your anvil-server hostname or TrueNAS LAN IPv4 (no http:// or port)", "")
+	host := prompt("Your anvil-server hostname or LAN IPv4 (no http:// or port)", "")
 	transport := prompt("Protocol (http for port 80, https for port 443)", "http")
 	ssid := prompt("2.4 GHz Wi-Fi SSID (leave blank to skip)", "")
 	pass := ""
@@ -589,7 +589,7 @@ func enrollScale(ctx context.Context, baseURL, adminPassword, label string, id *
 
 func cmdShortcut(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("shortcut", flag.ExitOnError)
-	serverURL := fs.String("url", "http://YOUR-TRUENAS-IP:8080", "Anvil server URL (no trailing slash)")
+	serverURL := fs.String("url", "http://YOUR_SERVER_IP", "Anvil server URL (no trailing slash)")
 	user := fs.String("user", "IAN", "3-letter user tag or numeric user ID")
 	password := fs.String("password", "ENTER_API_PASSWORD", "Anvil Sync/Admin API password (leave placeholder to edit in Shortcuts)")
 	since := fs.String("since", "2026-01-01", "Sync readings on or after YYYY-MM-DD")

@@ -1,0 +1,21 @@
+services:
+  anvil:
+    image: ghcr.io/ianmarmour/anvil:latest
+    pull_policy: always
+    container_name: anvil-server
+    restart: unless-stopped
+    ports:
+      # Withings scales connect on port 80 (HTTP) or 443 (HTTPS via a reverse proxy).
+      - "80:8080"
+    environment:
+      TZ: "America/Los_Angeles"
+      ANVIL_LISTEN: ":8080"
+      ANVIL_DB: "/data/anvil.db"
+      # Optional: bootstrap passwords on first run (otherwise set them in the Web UI).
+      # ANVIL_ADMIN_PASSWORD: "change-me-at-least-8-chars"
+      # ANVIL_SYNC_PASSWORD: "separate-sync-password"
+    volumes:
+      - anvil_data:/data
+
+volumes:
+  anvil_data:

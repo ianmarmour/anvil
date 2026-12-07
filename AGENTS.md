@@ -22,7 +22,7 @@ This document defines the Go engineering practices and conventions for `anvil`. 
 
 ## Architecture Boundaries
 
-- **`cmd/anvil-server`** (TrueNAS SCALE / Docker target) must remain pure Go (`CGO_ENABLED=0`) with zero Bluetooth or platform-specific C dependencies so multi-arch Linux builds (`linux/amd64`, `linux/arm64`) cross-compile cleanly.
+- **`cmd/anvil-server`** (Docker / Linux server target) must remain pure Go (`CGO_ENABLED=0`) with zero Bluetooth or platform-specific C dependencies so multi-arch Linux builds (`linux/amd64`, `linux/arm64`) cross-compile cleanly.
 - **`cmd/anvil-cli`** (macOS / Linux laptop tool) owns BLE scanning, probing, firmware patching/flashing, and initial scale provisioning.
 - Never log secrets (device session secrets, Wi-Fi passwords, admin/sync passwords, or session tokens).
 
