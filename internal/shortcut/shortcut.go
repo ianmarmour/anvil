@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	defaultServerURL = "http://YOUR-TRUENAS-IP:8080"
+	defaultServerURL = "http://YOUR_SERVER_IP"
 	defaultPassword  = "ENTER_API_PASSWORD"
 	defaultUser      = "IAN"
 	defaultSince     = "2026-01-01"
