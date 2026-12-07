@@ -1,0 +1,10 @@
+.git
+.github
+bin/
+firmware/
+local/
+connectors/
+deploy/
+*.db
+*.db-wal
+*.db-shm
