@@ -1,6 +1,8 @@
 # Anvil
 
-Self-hosted Go toolkit and Wi-Fi sync server for **Withings Body Smart (WBS13)** smart scales with **Apple Health** sync and zero subscriptions.
+A self-hosted Go toolkit and local Wi-Fi sync server for **Withings smart scales**. Anvil removes the need for a Withings cloud account or paid subscription, keeping your household's weight, body composition, and heart rate measurements on your own hardware in SQLite alongside a built-in web dashboard and REST API.
+
+Out of the box, Anvil provides free, automatic synchronization to **Apple Health** via generated iOS Shortcuts (logging Weight, Body Fat %, Lean Body Mass, BMI, and Heart Rate), with plans to support additional health platforms such as Android Health Connect in the future. Verified firmware patch recipes and offline images are included for six Withings scale models (`WBS02`, `WBS03`, `WBS04`, `WBS05`, `WBS06`, and `WBS13`); end-to-end BLE flashing, provisioning, and live Wi-Fi sync are currently tested on the **Body Smart (`WBS13`)**.
 
 ![Anvil Dashboard](docs/images/dashboard.png)
 
