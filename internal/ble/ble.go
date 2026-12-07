@@ -312,6 +312,9 @@ func (t *Transport) Close() error {
 	t.adapter.disconnectMu.Lock()
 	delete(t.adapter.onDisconnect, t.addrStr)
 	t.adapter.disconnectMu.Unlock()
-	_ = t.char.EnableNotifications(nil)
-	return t.device.Disconnect()
+	if connected, err := t.device.Connected(); err == nil && connected {
+		_ = t.char.EnableNotifications(nil)
+		return t.device.Disconnect()
+	}
+	return nil
 }

@@ -338,10 +338,20 @@ func cmdFlash(ctx context.Context, args []string) error {
 		return err
 	}
 
-	fmt.Println("\nOTA transfer complete! The scale will now install v103 and reboot (it will display a smiley face on boot).")
-	fmt.Println("Wait ~30 seconds (or briefly remove & reinsert one battery if needed), put the scale back into setup mode, and run:")
-	fmt.Println("  anvil-cli probe --show-secret")
-	fmt.Println("  anvil-cli setup --host YOUR_TRUENAS_HOST --transport http --ssid YOUR_WIFI --password YOUR_WIFI_PASS --complete")
+	fmt.Println("\nOTA transfer complete! Waiting for scale to finish post-OTA delay and soft-reboot...")
+	fmt.Println("(Do NOT remove the batteries — WBS13 stores the explicit-slot boot flag in RTC backup RAM across soft-reboot.)")
+	waitCtx, cancelWait := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancelWait()
+	if err := session.WaitDisconnect(waitCtx); err == nil {
+		fmt.Println("  Scale disconnected to reboot and install YOW v103!")
+	} else {
+		fmt.Println("  Timed out waiting for automatic disconnect; keeping connection quiet before closing.")
+	}
+
+	fmt.Println("\nWait ~30 seconds for the scale to finish installing v103 and boot (it will display a smiley face).")
+	fmt.Println("Then put the scale back into setup mode (hold back button ~3s) and run:")
+	fmt.Println("  sudo ./bin/anvil-cli probe --show-secret")
+	fmt.Println("  sudo ./bin/anvil-cli setup --host YOUR_TRUENAS_HOST --transport http --ssid YOUR_WIFI --password YOUR_WIFI_PASS --complete")
 	return nil
 }
 
