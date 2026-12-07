@@ -16,5 +16,5 @@ local/
 .DS_Store
 
 # Generated Apple Health Shortcut artifacts
-connectors/apple-health/*.shortcut
-connectors/apple-health/*.unsigned.plist
+*.shortcut
+*.unsigned.plist
