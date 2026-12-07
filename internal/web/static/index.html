@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Anvil — Withings Scale Hub</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --border: #232f45;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #2dd4bf;
+      --accent-dim: rgba(45, 212, 191, 0.14);
+      --danger: #f87171;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      background: rgba(19, 26, 38, 0.85);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 0.65rem; font-weight: 700; font-size: 1.15rem; letter-spacing: 0.02em; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+    nav { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    nav button {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    nav button.active {
+      color: var(--accent);
+      background: var(--accent-dim);
+      border-color: rgba(45, 212, 191, 0.3);
+    }
+    main { max-width: 1120px; margin: 1.5rem auto; padding: 0 1.25rem 3rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    h2 { margin: 0 0 0.85rem; font-size: 1.05rem; font-weight: 600; }
+    h3 { margin: 0 0 0.65rem; font-size: 0.95rem; color: var(--muted); font-weight: 500; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin-bottom: 1.25rem; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; }
+    .stat-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .stat-val { font-size: 1.6rem; font-weight: 700; margin-top: 0.25rem; color: var(--text); }
+    .stat-sub { font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
+    .row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: flex-end; }
+    .field { display: flex; flex-direction: column; gap: 0.3rem; flex: 1; min-width: 140px; }
+    label { font-size: 0.8rem; color: var(--muted); }
+    input, select {
+      background: #0d1320;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.55rem 0.7rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    .btn {
+      background: var(--accent);
+      color: #06211e;
+      border: none;
+      padding: 0.58rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.48rem 0.85rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .btn-danger {
+      background: rgba(248, 113, 113, 0.15);
+      color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      padding: 0.35rem 0.7rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 0.65rem 0.5rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 500; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+    .badge-ok { background: var(--accent-dim); color: var(--accent); }
+    .badge-warn { background: rgba(251, 191, 36, 0.15); color: var(--warn); }
+    pre {
+      background: #090d14;
+      border: 1px solid var(--border);
+      padding: 0.85rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+    }
+    .hidden { display: none !important; }
+    .auth-box { max-width: 420px; margin: 4rem auto; }
+    .error { color: var(--danger); font-size: 0.85rem; margin-top: 0.5rem; }
+    .muted { color: var(--muted); font-size: 0.86rem; }
+    .chart-wrap { width: 100%; height: 220px; }
+    svg text { fill: var(--muted); font-size: 11px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="brand-dot"></span> Anvil</div>
+    <nav id="nav" class="hidden">
+      <button data-tab="dashboard" class="active">Dashboard</button>
+      <button data-tab="users">Users</button>
+      <button data-tab="scales">Scales</button>
+      <button data-tab="health">Apple Health &amp; API</button>
+      <button id="logoutBtn" class="btn-ghost" style="margin-left:0.5rem">Sign Out</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Auth / Initial Setup -->
+    <section id="authView" class="card auth-box hidden">
+      <h2 id="authTitle">Sign In</h2>
+      <p id="authHint" class="muted"></p>
+      <form id="authForm">
+        <div class="field" style="margin-bottom:0.85rem">
+          <label for="authPass">Admin Password</label>
+          <input id="authPass" type="password" required minlength="8" autocomplete="current-password" />
+        </div>
+        <div id="syncPassWrap" class="field hidden" style="margin-bottom:0.85rem">
+          <label for="authSyncPass">Separate Apple Health / API Password (optional)</label>
+          <input id="authSyncPass" type="password" placeholder="Defaults to admin password" />
+        </div>
+        <button class="btn" type="submit" style="width:100%">Continue</button>
+        <div id="authErr" class="error"></div>
+      </form>
+    </section>
+
+    <!-- App Views -->
+    <div id="appView" class="hidden">
+      <!-- Dashboard -->
+      <section id="tab-dashboard">
+        <div class="row" style="justify-content:space-between; margin-bottom:1rem;">
+          <div class="row">
+            <select id="userFilter"></select>
+            <select id="unitToggle">
+              <option value="lb">Pounds (lb)</option>
+              <option value="kg">Kilograms (kg)</option>
+            </select>
+          </div>
+          <button class="btn-ghost" onclick="loadAll()">Refresh</button>
+        </div>
+
+        <div id="statCards" class="grid"></div>
+
+        <div class="card">
+          <h2>Weight Trend</h2>
+          <div id="chart" class="chart-wrap"></div>
+        </div>
+
+        <div class="card">
+          <h2>Recent Readings</h2>
+          <div style="overflow-x:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>User</th>
+                  <th>Weight</th>
+                  <th>Body Comp / HR</th>
+                  <th>Apple Health</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="readingsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Users -->
+      <section id="tab-users" class="hidden">
+        <div class="card">
+          <h2>Add Household User</h2>
+          <p class="muted">Users created here automatically sync to your Body Smart (WBS13) on its next Wi-Fi weigh-in so the scale recognizes you and measures body composition + heart rate.</p>
+          <form id="userForm" class="row">
+            <div class="field"><label>Name</label><input id="uName" required placeholder="Ian" /></div>
+            <div class="field" style="max-width:110px"><label>3-Letter Tag</label><input id="uShort" required maxlength="3" minlength="3" placeholder="IAN" /></div>
+            <div class="field" style="max-width:130px"><label>Height (cm)</label><input id="uHeight" type="number" step="0.1" required value="178" /></div>
+            <div class="field" style="max-width:160px"><label>Birth Date</label><input id="uDob" type="date" required value="1990-01-01" /></div>
+            <div class="field" style="max-width:120px"><label>Sex</label><select id="uSex"><option value="0">Male</option><option value="1">Female</option></select></div>
+            <div class="field" style="max-width:140px"><label>Est. Weight (kg)</label><input id="uWeight" type="number" step="0.1" required value="80" /></div>
+            <button class="btn" type="submit">Add User</button>
+          </form>
+          <div id="userErr" class="error"></div>
+        </div>
+        <div class="card">
+          <h2>Household Roster</h2>
+          <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Tag</th><th>Height</th><th>Birth Date</th><th>Ref Weight</th><th></th></tr></thead>
+            <tbody id="usersBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Scales -->
+      <section id="tab-scales" class="hidden">
+        <div class="card">
+          <h2>Enroll WBS13 Scale</h2>
+          <p class="muted">After flashing YOW v103 with <code>anvil-cli flash</code>, run <code>anvil-cli probe --show-secret</code> to get your scale's MAC and 16-hex secret (or pass <code>--enroll-url</code> to <code>anvil-cli setup</code>).</p>
+          <form id="scaleForm" class="row">
+            <div class="field"><label>Label</label><input id="sLabel" value="Body Smart" required /></div>
+            <div class="field"><label>MAC Address</label><input id="sMac" placeholder="A4:7E:FA:67:DF:9E" required /></div>
+            <div class="field"><label>16-Hex Device Secret</label><input id="sSecret" placeholder="0123456789abcdef" required minlength="16" maxlength="16" /></div>
+            <div class="field"><label>IANA Time Zone</label><input id="sTz" value="America/Los_Angeles" required /></div>
+            <button class="btn" type="submit">Save Scale</button>
+          </form>
+          <div id="scaleErr" class="error"></div>
+        </div>
+        <div class="card">
+          <h2>Enrolled Scales</h2>
+          <table>
+            <thead><tr><th>Label</th><th>Model</th><th>MAC</th><th>Firmware</th><th>Time Zone</th><th>Last Sync</th><th></th></tr></thead>
+            <tbody id="scalesBody"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2>Recent Scale Sync Audit</h2>
+          <table>
+            <thead><tr><th>Time</th><th>Scale</th><th>Endpoint</th><th>Outcome</th><th>Detail</th></tr></thead>
+            <tbody id="auditBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Apple Health & API -->
+      <section id="tab-health" class="hidden">
+        <div class="card">
+          <h2>Apple Health iOS Shortcut</h2>
+          <p class="muted">Anvil implements the YourOwnWeigh-compatible Apple Health Sync queue (<code>/api/users/USER/health-sync/next</code> and <code>/ack</code>). Configure the iOS Shortcut with these settings:</p>
+          <pre id="healthGuide"></pre>
+          <div class="row" style="margin-top:0.85rem">
+            <select id="requeueUser"></select>
+            <button class="btn-ghost" onclick="requeueHealth()">Reset Apple Health Sync Queue For User</button>
+          </div>
+          <div id="requeueMsg" class="muted" style="margin-top:0.5rem"></div>
+        </div>
+        <div class="card">
+          <h2>REST API Examples</h2>
+          <pre id="apiExamples"></pre>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const state = { users: [], scales: [], readings: [], audit: [], configured: false };
+    const KG_TO_LB = 2.2046226218;
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, {
+        headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+        ...opts,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function fmtWeight(kg) {
+      if (kg == null) return '—';
+      const unit = document.getElementById('unitToggle').value;
+      if (unit === 'lb') return `${(kg * KG_TO_LB).toFixed(1)} lb`;
+      return `${kg.toFixed(2)} kg`;
+    }
+
+    function fmtTime(ts) {
+      if (!ts) return 'Never';
+      return new Date(ts * 1000).toLocaleString();
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    async function boot() {
+      const st = await api('/api/admin/status');
+      state.configured = st.configured;
+      if (!st.authenticated) {
+        document.getElementById('authView').classList.remove('hidden');
+        document.getElementById('appView').classList.add('hidden');
+        document.getElementById('nav').classList.add('hidden');
+        document.getElementById('authTitle').textContent = st.configured ? 'Sign In to Anvil' : 'Create Admin Password';
+        document.getElementById('authHint').textContent = st.configured
+          ? 'Enter your admin password to view readings and manage your scale.'
+          : 'First-time setup: choose a password (min 8 chars) for the dashboard and Apple Health Sync API.';
+        document.getElementById('syncPassWrap').classList.toggle('hidden', st.configured);
+      } else {
+        document.getElementById('authView').classList.add('hidden');
+        document.getElementById('appView').classList.remove('hidden');
+        document.getElementById('nav').classList.remove('hidden');
+        await loadAll();
+      }
+    }
+
+    document.getElementById('authForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      document.getElementById('authErr').textContent = '';
+      const password = document.getElementById('authPass').value;
+      const sync_password = document.getElementById('authSyncPass').value;
+      try {
+        if (state.configured) {
+          await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ password }) });
+        } else {
+          await api('/api/admin/setup', { method: 'POST', body: JSON.stringify({ password, sync_password }) });
+        }
+        await boot();
+      } catch (err) {
+        document.getElementById('authErr').textContent = err.message;
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await api('/api/admin/logout', { method: 'POST' });
+      location.reload();
+    });
+
+    document.querySelectorAll('nav button[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('nav button[data-tab]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        ['dashboard', 'users', 'scales', 'health'].forEach(t => {
+          document.getElementById('tab-' + t).classList.toggle('hidden', t !== btn.dataset.tab);
+        });
+      });
+    });
+
+    document.getElementById('userFilter').addEventListener('change', renderDashboard);
+    document.getElementById('unitToggle').addEventListener('change', renderDashboard);
+
+    async function loadAll() {
+      const [uRes, sRes, rRes, aRes] = await Promise.all([
+        api('/api/admin/users'),
+        api('/api/admin/scales'),
+        api('/api/admin/readings'),
+        api('/api/admin/audit'),
+      ]);
+      state.users = uRes.users || [];
+      state.scales = sRes.scales || [];
+      state.readings = rRes.readings || [];
+      state.audit = aRes.audit || [];
+      renderFilters();
+      renderDashboard();
+      renderUsers();
+      renderScales();
+      renderHealth();
+    }
+
+    function renderFilters() {
+      const sel = document.getElementById('userFilter');
+      const cur = sel.value;
+      sel.innerHTML = `<option value="all">All Users</option><option value="unassigned">Unassigned Only</option>` +
+        state.users.map(u => `<option value="${u.id}">${esc(u.name)} (${esc(u.short_name)})</option>`).join('');
+      if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+
+      const rq = document.getElementById('requeueUser');
+      rq.innerHTML = state.users.map(u => `<option value="${u.id}">${esc(u.name)} (${esc(u.short_name)})</option>`).join('') || '<option value="">No users yet</option>';
+    }
+
+    function renderDashboard() {
+      const filter = document.getElementById('userFilter').value;
+      const filtered = state.readings.filter(r => {
+        if (filter === 'all') return true;
+        if (filter === 'unassigned') return r.user_id == null;
+        return String(r.user_id) === filter;
+      });
+
+      const latestWeight = filtered.find(r => r.weight_kg != null);
+      const latestHR = filtered.find(r => r.metrics && r.metrics.heart_rate_bpm != null);
+      const m = (latestWeight && latestWeight.metrics) || {};
+      const fatPct = (m.fat_mass_kg != null && m.weight_kg) ? ((m.fat_mass_kg / m.weight_kg) * 100).toFixed(1) + '%' : (m.fat_ratio_pct != null ? m.fat_ratio_pct.toFixed(1) + '%' : '—');
+
+      const cards = [
+        { label: 'Latest Weight', val: latestWeight ? fmtWeight(latestWeight.weight_kg) : '—', sub: latestWeight ? fmtTime(latestWeight.ordering_time) : 'No weigh-ins yet' },
+        { label: 'Body Fat', val: fatPct, sub: m.fat_mass_kg != null ? fmtWeight(m.fat_mass_kg) : '' },
+        { label: 'Muscle Mass', val: m.muscle_mass_kg != null ? fmtWeight(m.muscle_mass_kg) : '—', sub: m.water_mass_kg != null ? `Water ${fmtWeight(m.water_mass_kg)}` : '' },
+        { label: 'Heart Rate', val: latestHR ? `${latestHR.metrics.heart_rate_bpm} bpm` : '—', sub: m.basal_metabolic_rate_kcal ? `BMR ${Math.round(m.basal_metabolic_rate_kcal)} kcal` : '' },
+      ];
+      document.getElementById('statCards').innerHTML = cards.map(c =>
+        `<div class="stat"><div class="stat-label">${c.label}</div><div class="stat-val">${c.val}</div><div class="stat-sub">${c.sub}</div></div>`
+      ).join('');
+
+      renderChart(filtered.filter(r => r.weight_kg != null).slice(0, 30).reverse());
+
+      const userMap = Object.fromEntries(state.users.map(u => [u.id, u]));
+      document.getElementById('readingsBody').innerHTML = filtered.slice(0, 50).map(r => {
+        const u = userMap[r.user_id];
+        const compParts = [];
+        if (r.metrics) {
+          if (r.metrics.fat_mass_kg != null && r.weight_kg) compParts.push(`Fat ${((r.metrics.fat_mass_kg / r.weight_kg)*100).toFixed(1)}%`);
+          if (r.metrics.muscle_mass_kg != null) compParts.push(`Muscle ${fmtWeight(r.metrics.muscle_mass_kg)}`);
+          if (r.metrics.bone_mass_kg != null) compParts.push(`Bone ${fmtWeight(r.metrics.bone_mass_kg)}`);
+          if (r.metrics.visceral_fat_index != null) compParts.push(`Visceral ${r.metrics.visceral_fat_index}`);
+          if (r.metrics.heart_rate_bpm != null) compParts.push(`HR ${r.metrics.heart_rate_bpm} bpm`);
+        }
+        const ah = r.weight_kg == null ? '<span class="muted">n/a</span>'
+          : (r.health_sync_acknowledged_at ? '<span class="badge badge-ok">Synced</span>' : '<span class="badge badge-warn">Pending</span>');
+        const assignCtrl = r.user_id == null && state.users.length
+          ? `<select onchange="assignReading(${r.id}, this.value)"><option value="">Assign...</option>${state.users.map(x => `<option value="${x.id}">${esc(x.short_name)}</option>`).join('')}</select>`
+          : '';
+        return `<tr>
+          <td>${fmtTime(r.ordering_time)}</td>
+          <td>${u ? esc(u.name) : '<span class="badge badge-warn">Unassigned</span>'}</td>
+          <td><strong>${fmtWeight(r.weight_kg)}</strong></td>
+          <td class="muted">${compParts.join(' · ') || '—'}</td>
+          <td>${ah}</td>
+          <td>${assignCtrl}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="6" class="muted">No readings recorded yet. Step on your scale after setup!</td></tr>';
+    }
+
+    function renderChart(points) {
+      const el = document.getElementById('chart');
+      if (points.length < 2) {
+        el.innerHTML = '<div class="muted" style="padding:3rem;text-align:center">Weigh in at least twice to see your trend chart.</div>';
+        return;
+      }
+      const unit = document.getElementById('unitToggle').value;
+      const vals = points.map(p => unit === 'lb' ? p.weight_kg * KG_TO_LB : p.weight_kg);
+      const min = Math.min(...vals) - 1;
+      const max = Math.max(...vals) + 1;
+      const w = 800, h = 200, pad = 36;
+      const coords = vals.map((v, i) => {
+        const x = pad + (i / (vals.length - 1)) * (w - pad * 2);
+        const y = h - pad - ((v - min) / (max - min || 1)) * (h - pad * 2);
+        return [x, y, v];
+      });
+      const poly = coords.map(c => `${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(' ');
+      const dots = coords.map(c => `<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="3.5" fill="#2dd4bf" />`).join('');
+      el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" height="100%">
+        <line x1="${pad}" y1="${pad}" x2="${w-pad}" y2="${pad}" stroke="#232f45" stroke-dasharray="3" />
+        <line x1="${pad}" y1="${h-pad}" x2="${w-pad}" y2="${h-pad}" stroke="#232f45" />
+        <text x="6" y="${pad+4}">${max.toFixed(1)}</text>
+        <text x="6" y="${h-pad+4}">${min.toFixed(1)}</text>
+        <polyline fill="none" stroke="#2dd4bf" stroke-width="2.5" points="${poly}" />
+        ${dots}
+      </svg>`;
+    }
+
+    function renderUsers() {
+      document.getElementById('usersBody').innerHTML = state.users.map(u => `<tr>
+        <td>${u.id}</td>
+        <td>${esc(u.name)}</td>
+        <td><strong>${esc(u.short_name)}</strong></td>
+        <td>${u.height_cm} cm</td>
+        <td>${esc(u.birth_date)}</td>
+        <td>${fmtWeight(u.reference_weight_kg)}</td>
+        <td><button class="btn-danger" onclick="deleteUser(${u.id})">Delete</button></td>
+      </tr>`).join('') || '<tr><td colspan="7" class="muted">No users yet. Add yourself above!</td></tr>';
+    }
+
+    function renderScales() {
+      document.getElementById('scalesBody').innerHTML = state.scales.map(s => `<tr>
+        <td>${esc(s.label)}</td>
+        <td>${esc(s.model)}</td>
+        <td><code>${esc(s.mac)}</code></td>
+        <td>v${s.firmware_version}</td>
+        <td>${esc(s.time_zone)}</td>
+        <td>${fmtTime(s.last_session_at)}</td>
+        <td><button class="btn-danger" onclick="deleteScale(${s.id})">Delete</button></td>
+      </tr>`).join('') || '<tr><td colspan="7" class="muted">No scales enrolled yet.</td></tr>';
+
+      document.getElementById('auditBody').innerHTML = state.audit.slice(0, 30).map(a => `<tr>
+        <td>${fmtTime(a.received_at)}</td>
+        <td>${esc(a.scale_label || '—')}</td>
+        <td><code>${esc(a.endpoint)}</code></td>
+        <td><span class="badge ${a.outcome === 'committed' || a.outcome === 'opened' || a.outcome === 'closed' || a.outcome === 'served' ? 'badge-ok' : 'badge-warn'}">${esc(a.outcome)}</span></td>
+        <td class="muted">${esc(a.detail)}</td>
+      </tr>`).join('') || '<tr><td colspan="5" class="muted">No scale requests received yet.</td></tr>';
+    }
+
+    function renderHealth() {
+      const origin = location.origin;
+      const sampleUser = state.users[0] ? state.users[0].short_name : 'IAN';
+      document.getElementById('healthGuide').textContent =
+`Server URL:  ${origin}
+Username:    reader
+Password:    <your Sync API / Admin password>
+User Tag:    ${sampleUser}
+
+Next Reading Endpoint:
+  GET  ${origin}/api/users/${sampleUser}/health-sync/next?since=2026-01-01
+Acknowledge Endpoint:
+  POST ${origin}/api/users/${sampleUser}/health-sync/ack?reading_id=<ID>`;
+
+      document.getElementById('apiExamples').textContent =
+`# All readings (weight + body composition + heart rate)
+curl --user reader:YOUR_PASSWORD '${origin}/api/users/${sampleUser}/readings?since=2026-01-01&limit=100'
+
+# Weight-only readings
+curl --user reader:YOUR_PASSWORD '${origin}/api/users/${sampleUser}/weights?since=2026-01-01&limit=100'
+
+# Health check
+curl '${origin}/health'`;
+    }
+
+    document.getElementById('userForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      document.getElementById('userErr').textContent = '';
+      try {
+        await api('/api/admin/users', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: document.getElementById('uName').value,
+            short_name: document.getElementById('uShort').value.toUpperCase(),
+            height_cm: parseFloat(document.getElementById('uHeight').value),
+            birth_date: document.getElementById('uDob').value,
+            sex: parseInt(document.getElementById('uSex').value, 10),
+            reference_weight_kg: parseFloat(document.getElementById('uWeight').value),
+          }),
+        });
+        document.getElementById('uName').value = '';
+        document.getElementById('uShort').value = '';
+        await loadAll();
+      } catch (err) {
+        document.getElementById('userErr').textContent = err.message;
+      }
+    });
+
+    document.getElementById('scaleForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      document.getElementById('scaleErr').textContent = '';
+      try {
+        await api('/api/admin/scales', {
+          method: 'POST',
+          body: JSON.stringify({
+            label: document.getElementById('sLabel').value,
+            model: 'WBS13',
+            mac: document.getElementById('sMac').value,
+            secret: document.getElementById('sSecret').value,
+            time_zone: document.getElementById('sTz').value,
+            firmware_version: 103,
+            bootloader_version: 2,
+          }),
+        });
+        document.getElementById('sMac').value = '';
+        document.getElementById('sSecret').value = '';
+        await loadAll();
+      } catch (err) {
+        document.getElementById('scaleErr').textContent = err.message;
+      }
+    });
+
+    async function assignReading(readingId, userId) {
+      if (!userId) return;
+      await api(`/api/admin/readings/${readingId}/assign`, {
+        method: 'POST',
+        body: JSON.stringify({ user_id: parseInt(userId, 10) }),
+      });
+      await loadAll();
+    }
+
+    async function deleteUser(id) {
+      if (!confirm('Delete this user?')) return;
+      await api(`/api/admin/users/${id}`, { method: 'DELETE' });
+      await loadAll();
+    }
+
+    async function deleteScale(id) {
+      if (!confirm('Remove this scale?')) return;
+      await api(`/api/admin/scales/${id}`, { method: 'DELETE' });
+      await loadAll();
+    }
+
+    async function requeueHealth() {
+      const uid = document.getElementById('requeueUser').value;
+      if (!uid) return;
+      const res = await api(`/api/admin/users/${uid}/health-sync/requeue`, { method: 'POST' });
+      document.getElementById('requeueMsg').textContent = `Cleared ${res.cleared} Apple Health sync receipt(s).`;
+      await loadAll();
+    }
+
+    boot();
+  </script>
+</body>
+</html>
