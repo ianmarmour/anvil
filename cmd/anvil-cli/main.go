@@ -216,11 +216,28 @@ func cmdProbe(ctx context.Context, args []string) error {
 func cmdFirmware(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("firmware", flag.ExitOnError)
 	cacheDir := fs.String("cache", defaultCacheDir(), "Directory for cached stock and generated firmware")
+	archiveDir := fs.String("archive-dir", "firmware", "Directory for local Git-LFS firmware archive")
+	model := fs.String("model", "WBS13", "Scale model to generate (WBS02, WBS03, WBS04, WBS05, WBS06, WBS13)")
+	syncAll := fs.Bool("sync-all", false, "Download, verify, and patch all 6 supported models into --archive-dir")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 
-	_, meta, outPath, err := firmware.Generate(ctx, *cacheDir, func(stage string) {
+	if *syncAll {
+		entries, err := firmware.SyncArchive(ctx, *archiveDir, func(stage string) {
+			fmt.Println(" ", stage)
+		})
+		if err != nil {
+			return err
+		}
+		fmt.Printf("\nArchived and verified %d scale firmware pairs in %s/:\n", len(entries), *archiveDir)
+		for _, e := range entries {
+			fmt.Printf("  %-5s  stock v%-4d -> YOW v%-4d  (%s)\n", e.Model, e.StockVersion, e.PatchedVersion, e.PatchedSHA256[:16])
+		}
+		return nil
+	}
+
+	_, meta, outPath, err := firmware.GenerateModel(ctx, *model, *archiveDir, *cacheDir, func(stage string) {
 		fmt.Println(" ", stage)
 	})
 	if err != nil {

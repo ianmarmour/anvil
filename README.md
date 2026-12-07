@@ -18,9 +18,12 @@ Based on the open-source firmware patches and protocol research from [YourOwnWei
 
 ## Quick Start
 
-### 1. Build Locally
+### 1. Build Locally & Pull Firmware Archive (Git LFS)
+
+Stock and patched firmware images for all 6 supported Withings scale models (`WBS02`, `WBS03`, `WBS04`, `WBS05`, `WBS06`, `WBS13`) are archived in `firmware/` via Git LFS so `anvil-cli` works completely offline even if upstream repositories or CDNs are unavailable:
 
 ```sh
+git lfs pull
 go build -o bin/anvil-cli ./cmd/anvil-cli
 CGO_ENABLED=0 go build -o bin/anvil-server ./cmd/anvil-server
 ```
