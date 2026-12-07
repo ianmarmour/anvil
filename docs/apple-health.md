@@ -56,4 +56,4 @@ Because Anvil tracks acknowledged readings server-side, running the shortcut mul
 
 ## Re-Importing Past Weigh-Ins
 
-If you ever need to re-sync past readings for a user, open the **Apple Health** tab in the Anvil Web UI, select the user, and click **Reset Apple Health Sync Queue For User**, then run the shortcut again.
+If you ever need to re-sync past readings for a user, open the **API** tab in the Anvil Web UI, select the user under **Sync Queue**, and click **Reset Sync Queue For User**, then run the shortcut again.
