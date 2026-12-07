@@ -3,8 +3,8 @@
 bin/
 firmware/
 local/
-connectors/
-deploy/
+*.shortcut
+*.unsigned.plist
 *.db
 *.db-wal
 *.db-shm

@@ -593,7 +593,7 @@ func cmdShortcut(ctx context.Context, args []string) error {
 	user := fs.String("user", "IAN", "3-letter user tag or numeric user ID")
 	password := fs.String("password", "ENTER_API_PASSWORD", "Anvil Sync/Admin API password (leave placeholder to edit in Shortcuts)")
 	since := fs.String("since", "2026-01-01", "Sync readings on or after YYYY-MM-DD")
-	out := fs.String("out", filepath.Join("connectors", "apple-health", "Anvil Health Sync.shortcut"), "Output file path")
+	out := fs.String("out", "Anvil Health Sync.shortcut", "Output file path")
 	unsigned := fs.Bool("unsigned", false, "Write unsigned XML plist without invoking macOS 'shortcuts sign'")
 	if err := fs.Parse(args); err != nil {
 		return err
